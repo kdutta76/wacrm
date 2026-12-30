@@ -138,3 +138,25 @@ describe("middleware — every dashboard route requires a session", () => {
     expect(new URL(res.headers.get("location")!).pathname).toBe("/login");
   });
 });
+
+describe("middleware — first-run setup redirect", () => {
+  it("redirects to /setup when Supabase env vars are still placeholders", async () => {
+    process.env.NEXT_PUBLIC_SUPABASE_URL = "https://your-project.supabase.co";
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "your-anon-key";
+
+    const res = await middleware(new NextRequest("https://app.test/dashboard"));
+
+    expect(res.status).toBe(307);
+    expect(new URL(res.headers.get("location")!).pathname).toBe("/setup");
+  });
+
+  it("allows /setup through without redirecting when unconfigured", async () => {
+    process.env.NEXT_PUBLIC_SUPABASE_URL = "";
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "";
+
+    const res = await middleware(new NextRequest("https://app.test/setup"));
+
+    expect(res.headers.get("location")).toBeNull();
+  });
+});
+

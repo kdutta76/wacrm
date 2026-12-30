@@ -1,7 +1,33 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { hasSupabasePublicEnv } from '@/lib/setup/config-status'
 
 export async function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl
+
+  if (
+    pathname === '/setup' ||
+    pathname === '/api/setup' ||
+    pathname === '/icon' ||
+    pathname === '/apple-icon' ||
+    pathname === '/manifest.webmanifest'
+  ) {
+    return NextResponse.next({ request })
+  }
+
+  if (!hasSupabasePublicEnv()) {
+    if (pathname.startsWith('/api/')) {
+      return NextResponse.json(
+        { error: 'Setup required. Visit /setup or run `npm run setup`.' },
+        { status: 503 }
+      )
+    }
+    const url = request.nextUrl.clone()
+    url.pathname = '/setup'
+    url.search = ''
+    return NextResponse.redirect(url)
+  }
+
   let supabaseResponse = NextResponse.next({ request })
 
   const supabase = createServerClient(
